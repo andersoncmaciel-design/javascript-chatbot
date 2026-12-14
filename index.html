@@ -1,0 +1,349 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Chatbot Generativo JSON</title>
+<style>
+* {
+    box-sizing: border-box;
+}
+
+body {
+    font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+    background: #0f172a;
+    color: #f8fafc;
+    margin: 0;
+    padding: 20px;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    min-height: 100vh;
+}
+
+.container {
+    width: 100%;
+    max-width: 750px;
+    background: #1e293b;
+    padding: 25px;
+    border-radius: 16px;
+    box-shadow: 0 10px 25px rgba(0, 0, 0, 0.4);
+}
+
+h1 {
+    text-align: center;
+    color: #38bdf8;
+    margin-top: 0;
+    font-size: 24px;
+}
+
+#chat {
+    height: 400px;
+    overflow-y: auto;
+    background: #0f172a;
+    padding: 15px;
+    border-radius: 12px;
+    margin-bottom: 15px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+
+.mensagem {
+    max-width: 80%;
+    padding: 12px 16px;
+    border-radius: 12px;
+    line-height: 1.5;
+    white-space: pre-wrap;
+    font-size: 15px;
+    animation: fadeIn 0.2s ease-in-out;
+}
+
+@keyframes fadeIn {
+    from { opacity: 0; transform: translateY(5px); }
+    to { opacity: 1; transform: translateY(0); }
+}
+
+.usuario {
+    background: #0284c7;
+    color: white;
+    align-self: flex-end;
+    border-bottom-right-radius: 2px;
+}
+
+.bot {
+    background: #334155;
+    color: #e2e8f0;
+    align-self: flex-start;
+    border-bottom-left-radius: 2px;
+}
+
+.sugestoes {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+    margin-bottom: 12px;
+}
+
+.chip {
+    background: #334155;
+    color: #38bdf8;
+    border: 1px solid #475569;
+    padding: 6px 12px;
+    border-radius: 20px;
+    font-size: 13px;
+    cursor: pointer;
+    transition: all 0.2s;
+}
+
+.chip:hover {
+    background: #38bdf8;
+    color: #0f172a;
+}
+
+.formulario {
+    display: flex;
+    gap: 10px;
+}
+
+input {
+    flex: 1;
+    padding: 14px;
+    border: 1px solid #475569;
+    background: #0f172a;
+    color: white;
+    border-radius: 8px;
+    font-size: 15px;
+    outline: none;
+}
+
+input:focus {
+    border-color: #38bdf8;
+}
+
+button.btn-enviar {
+    background: #0284c7;
+    color: white;
+    border: none;
+    padding: 14px 24px;
+    border-radius: 8px;
+    font-weight: bold;
+    cursor: pointer;
+    transition: background 0.2s;
+}
+
+button.btn-enviar:hover {
+    background: #0369a1;
+}
+
+#status {
+    color: #94a3b8;
+    font-size: 12px;
+    margin-top: 12px;
+    display: flex;
+    justify-content: space-between;
+}
+</style>
+</head>
+<body>
+
+<div class="container">
+    <h1>Chatbot Inteligente</h1>
+
+    <div id="chat">
+        <div class="mensagem bot">Olá! Sou um chatbot baseado em conhecimento JSON. Pergunte sobre Inteligência Artificial, Machine Learning ou Redes Neurais.</div>
+    </div>
+
+    <div class="sugestoes">
+        <button class="chip" onclick="usarSugestao('O que é IA?')">O que é IA?</button>
+        <button class="chip" onclick="usarSugestao('Como funciona Machine Learning?')">Machine Learning</button>
+        <button class="chip" onclick="usarSugestao('O que são redes neurais?')">Redes Neurais</button>
+    </div>
+
+    <div class="formulario">
+        <input
+            type="text"
+            id="pergunta"
+            placeholder="Digite sua pergunta..."
+            autocomplete="off"
+        >
+        <button class="btn-enviar" onclick="enviarPergunta()">Enviar</button>
+    </div>
+
+    <div id="status">
+        <span id="status-texto">Carregando conhecimento...</span>
+        <span id="contador-itens"></span>
+    </div>
+</div>
+
+<script>
+let conhecimentos = [];
+
+// BASE DE CONHECIMENTO INTEGRADA
+const dados = {
+    conhecimentos: [
+        {
+            id: 1,
+            tema: "Inteligência Artificial",
+            palavras_chave: [
+                "inteligência artificial",
+                "ia",
+                "algoritmos",
+                "máquinas"
+            ],
+            conteudo: "A Inteligência Artificial é uma área da computação que desenvolve sistemas capazes de executar tarefas que normalmente exigem capacidades cognitivas humanas."
+        },
+        {
+            id: 2,
+            tema: "Machine Learning",
+            palavras_chave: [
+                "machine learning",
+                "aprendizado de máquina",
+                "aprendizagem",
+                "dados"
+            ],
+            conteudo: "Machine Learning é uma área da Inteligência Artificial que permite aos computadores aprender padrões a partir de dados."
+        },
+        {
+            id: 3,
+            tema: "Redes Neurais",
+            palavras_chave: [
+                "redes neurais",
+                "neurônios",
+                "camadas",
+                "deep learning"
+            ],
+            conteudo: "Redes neurais artificiais são modelos computacionais organizados em camadas que permitem identificar padrões e realizar previsões."
+        }
+    ]
+};
+
+// FUNÇÃO QUE ESTAVA FALTANDO PARA INICIALIZAR OS DADOS
+function carregarConhecimento() {
+    const statusTexto = document.getElementById("status-texto");
+    const contadorItens = document.getElementById("contador-itens");
+
+    if (dados && Array.isArray(dados.conhecimentos)) {
+        conhecimentos = dados.conhecimentos;
+        statusTexto.textContent = "🟢 Base de conhecimento carregada e pronta.";
+        contadorItens.textContent = `${conhecimentos.length} tópicos disponíveis`;
+    } else {
+        statusTexto.textContent = "🔴 Erro ao carregar base de conhecimento.";
+    }
+}
+
+// NORMALIZAR TEXTO (ajustado para aceitar palavras de 2 letras como "ia")
+function normalizar(texto) {
+    return texto
+        .toLowerCase()
+        .normalize("NFD")
+        .replace(/[\u0300-\u036f]/g, "")
+        .replace(/[^\w\s]/g, " ")
+        .split(/\s+/)
+        .filter(palavra => palavra.length >= 2);
+}
+
+// CALCULAR RELEVÂNCIA
+function calcularRelevancia(pergunta, item) {
+    const termos = normalizar(pergunta);
+    const tema = normalizar(item.tema);
+    const palavrasChave = item.palavras_chave.flatMap(palavra => normalizar(palavra));
+    const conteudo = normalizar(item.conteudo);
+
+    let pontos = 0;
+
+    for (const termo of termos) {
+        if (tema.includes(termo)) pontos += 4;
+        if (palavrasChave.includes(termo)) pontos += 3;
+        if (conteudo.includes(termo)) pontos += 1;
+    }
+
+    return pontos;
+}
+
+// BUSCAR CONHECIMENTOS
+function buscarConhecimento(pergunta) {
+    return conhecimentos
+        .map(item => ({
+            item: item,
+            pontos: calcularRelevancia(pergunta, item)
+        }))
+        .filter(resultado => resultado.pontos > 0)
+        .sort((a, b) => b.pontos - a.pontos)
+        .slice(0, 3);
+}
+
+// GERAR RESPOSTA
+function gerarResposta(pergunta) {
+    const resultados = buscarConhecimento(pergunta);
+
+    if (resultados.length === 0) {
+        return "Não encontrei informações suficientes na minha base de conhecimento para responder a essa pergunta. Tente utilizar termos como 'IA', 'Machine Learning' ou 'Redes Neurais'.";
+    }
+
+    const temas = resultados.map(r => r.item.tema);
+    const conteudos = resultados.map(r => r.item.conteudo);
+
+    let resposta = `Assuntos identificados: ${temas.join(", ")}.\n\n`;
+    resposta += conteudos.join("\n\n");
+
+    return resposta;
+}
+
+// EXIBIR MENSAGENS
+function adicionarMensagem(texto, classe) {
+    const chat = document.getElementById("chat");
+    const mensagem = document.createElement("div");
+    mensagem.className = "mensagem " + classe;
+    mensagem.textContent = texto;
+    chat.appendChild(mensagem);
+    chat.scrollTop = chat.scrollHeight;
+    return mensagem;
+}
+
+// USAR SUGESTÃO RÁPIDA
+function usarSugestao(texto) {
+    const campo = document.getElementById("pergunta");
+    campo.value = texto;
+    enviarPergunta();
+}
+
+// ENVIAR PERGUNTA
+function enviarPergunta() {
+    const campo = document.getElementById("pergunta");
+    const pergunta = campo.value.trim();
+
+    if (!pergunta) return;
+
+    if (conhecimentos.length === 0) {
+        adicionarMensagem("Aguarde o carregamento da base de conhecimento.", "bot");
+        return;
+    }
+
+    adicionarMensagem(pergunta, "usuario");
+    campo.value = "";
+    campo.focus();
+
+    // Simula um pequeno tempo de resposta para parecer mais natural
+    const msgDigitando = adicionarMensagem("Pesquisando na base...", "bot");
+
+    setTimeout(() => {
+        msgDigitando.textContent = gerarResposta(pergunta);
+        const chat = document.getElementById("chat");
+        chat.scrollTop = chat.scrollHeight;
+    }, 300);
+}
+
+// PERMITIR ENTER
+document.getElementById("pergunta").addEventListener("keydown", function(event) {
+    if (event.key === "Enter") {
+        enviarPergunta();
+    }
+});
+
+// INICIALIZAR
+carregarConhecimento();
+</script>
+
+</body>
+</html>
